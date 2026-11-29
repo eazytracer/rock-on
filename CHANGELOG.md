@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-28
+
+### Fixed
+
+- Home dates a practice by its planned time. Opening the live view early
+  recorded a start time, and Home showed the practice on that day (a Sunday
+  practice opened Saturday read "Saturday practice").
+
+### Database
+
+- `release_notes` row for 1.0.1 (no schema change).
+
 ## [1.0.0] - 2026-11-26
 
 The redesign, as one release. Production last shipped 0.5.0, so 1.0.0 also
