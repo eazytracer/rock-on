@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(20);
+select plan(22);
 
 select tests.create_supabase_user('sg-a@test.com');
 select tests.create_supabase_user('sg-out@test.com');
@@ -46,6 +46,19 @@ INSERT INTO public.shows (id, name, band_id, setlist_id, scheduled_date, created
   ('c6000000-0000-4000-8000-0000000000c3', 'Old Gig', 'c6000000-0000-4000-8000-000000000001',
    'c6000000-0000-4000-8000-0000000000b1', now() - interval '30 days', current_setting('test.a')::uuid);
 
+-- A show with its own copy of the set (the 1.0 model): the copy is the show's,
+-- not a second setlist.
+INSERT INTO public.shows (id, name, band_id, scheduled_date, created_by) VALUES
+  ('c6000000-0000-4000-8000-0000000000c4', 'Copy Gig', 'c6000000-0000-4000-8000-000000000001',
+   now() + interval '20 days', current_setting('test.a')::uuid);
+INSERT INTO public.setlists (id, name, band_id, created_by, show_id, source_setlist_id, items) VALUES
+  ('c6000000-0000-4000-8000-0000000000b2', 'Fall Set',
+   'c6000000-0000-4000-8000-000000000001', current_setting('test.a')::uuid,
+   'c6000000-0000-4000-8000-0000000000c4', 'c6000000-0000-4000-8000-0000000000b1',
+   '[{"id":"j1","type":"song","position":1,"songId":"c6000000-0000-4000-8000-0000000000a1"}]');
+UPDATE public.shows SET setlist_id = 'c6000000-0000-4000-8000-0000000000b2'
+ WHERE id = 'c6000000-0000-4000-8000-0000000000c4';
+
 select tests.authenticate_as('sg-a@test.com');
 
 -- ── song_usage ──────────────────────────────────────────────────────────────
@@ -53,8 +66,14 @@ select is((SELECT "position" FROM public.song_usage('c6000000-0000-4000-8000-000
             WHERE kind = 'setlist'), 2,
   'usage: position counts songs only, not breaks');
 select is((SELECT count(*)::int FROM public.song_usage('c6000000-0000-4000-8000-0000000000a1')
-            WHERE kind = 'show'), 3,
+            WHERE kind = 'show'), 4,
   'usage: every show playing that set');
+select is((SELECT count(*)::int FROM public.song_usage('c6000000-0000-4000-8000-0000000000a1')
+            WHERE kind = 'setlist'), 1,
+  'usage: a show''s own copy is not listed as another setlist');
+select is((SELECT "position" FROM public.song_usage('c6000000-0000-4000-8000-0000000000a1')
+            WHERE kind = 'show' AND id = 'c6000000-0000-4000-8000-0000000000c4'), 1,
+  'usage: the show row carries the position in its own copy');
 
 -- ── song_next_shows ─────────────────────────────────────────────────────────
 select is((SELECT show_name FROM public.song_next_shows('c6000000-0000-4000-8000-000000000001')

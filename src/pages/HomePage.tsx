@@ -136,7 +136,7 @@ export function HomePage() {
         key: `practice-${p.id}`,
         type: 'practice' as const,
         title: practiceTitle(p),
-        when: p.startTime ?? p.scheduledDate,
+        when: p.scheduledDate,
         where: p.location,
         path: `/practices/${p.id}`,
       })),
@@ -520,8 +520,7 @@ export function HomePage() {
 }
 
 function practiceTitle(p: PracticeSession): string {
-  const when = p.startTime ?? p.scheduledDate
-  return `${when.toLocaleDateString(undefined, { weekday: 'long' })} practice`
+  return `${p.scheduledDate.toLocaleDateString(undefined, { weekday: 'long' })} practice`
 }
 
 const CardShell: React.FC<{
@@ -584,12 +583,12 @@ const PracticeCard: React.FC<{
   songTitles: string[]
   onOpen: () => void
 }> = ({ practice, songTitles, onOpen }) => {
-  const start = practice.startTime ?? practice.scheduledDate
-  const end =
-    practice.endTime ??
-    (practice.duration
-      ? new Date(start.getTime() + practice.duration * 60_000)
-      : undefined)
+  // The planned time, not startTime: opening the live view early records a
+  // start, which must not move the practice to another day.
+  const start = practice.scheduledDate
+  const end = practice.duration
+    ? new Date(start.getTime() + practice.duration * 60_000)
+    : undefined
   return (
     <CardShell onClick={onOpen} testId="home-next-practice">
       <div className="flex items-center justify-between gap-2">
