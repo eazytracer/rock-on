@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-11-30
+
+### Fixed
+
+- Shows could not be edited or deleted on production ("permission denied for
+  function \_show_lock"). The show helpers were never granted to signed-in
+  users; local Supabase grants new functions by default, so it only failed on
+  production.
+- A song's My note (and its note entries) was refused on production for the
+  same reason: the January note tables never had a table grant.
+
+### Database
+
+- `GRANT EXECUTE` on `_show_lock` and `_show_apply`, and table grants on
+  `song_personal_notes` and `song_note_entries`, to `authenticated`.
+- Local default function privileges now match production's (`service_role`
+  only), so a missing `GRANT` fails in local tests too.
+- `release_notes` row for 1.0.2.
+
 ## [1.0.1] - 2026-11-28
 
 ### Fixed
