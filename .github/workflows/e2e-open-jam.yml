@@ -1,0 +1,89 @@
+# Runs the Open Jam night walkthrough (tests/e2e/jams/open-jam-night.spec.ts)
+# against a local Supabase + Vite, then the rest of the jam specs. Manual, or
+# on a push to a test/open-jam* branch. Screenshots and failure context are
+# pushed to the ci/open-jam-shots branch (and kept as a run artifact).
+name: E2E · Open Jam night
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['test/open-jam*']
+
+permissions:
+  contents: write
+
+jobs:
+  open-jam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start Supabase (migrations + seed)
+        run: supabase start
+
+      - name: Write local env files
+        run: |
+          eval "$(supabase status -o env | sed 's/^/export SB_/')"
+          printf 'VITE_MOCK_AUTH=false\nVITE_ENABLE_AUTH=true\nVITE_SUPABASE_URL=%s\nVITE_SUPABASE_ANON_KEY=%s\nVITE_GOOGLE_CLIENT_ID=local\n' "$SB_API_URL" "$SB_ANON_KEY" > .env.development
+          cp .env.development .env.test
+          echo "SUPABASE_SERVICE_ROLE_KEY=$SB_SERVICE_ROLE_KEY" >> .env.test
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start the app
+        run: |
+          nohup npx vite --port 5173 --strictPort > vite.log 2>&1 &
+          npx --yes wait-on -t 120000 http://localhost:5173
+
+      - name: Open Jam night walkthrough
+        id: walk
+        run: |
+          set -o pipefail
+          npx playwright test tests/e2e/jams/open-jam-night.spec.ts --project=chromium --retries=0 --reporter=list 2>&1 | tee walkthrough.log
+
+      - name: The other jam specs
+        if: always()
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          npx playwright test tests/e2e/jams --project=chromium --retries=0 --reporter=list 2>&1 | tee jams.log
+
+      - name: Collect screenshots and logs
+        if: always()
+        run: |
+          mkdir -p out
+          cp -r test-results/open-jam-night out/ 2>/dev/null || true
+          find test-results -name 'test-failed-*.png' -o -name 'error-context.md' | while read f; do
+            d="out/failures/$(dirname "$f" | sed 's#test-results/##')"; mkdir -p "$d"; cp "$f" "$d/"; done
+          cp walkthrough.log jams.log vite.log out/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: open-jam-night
+          path: out
+
+      - name: Push results to ci/open-jam-shots
+        if: always()
+        run: |
+          cd out
+          git init -q -b ci/open-jam-shots
+          git config user.name 'github-actions'
+          git config user.email 'github-actions@users.noreply.github.com'
+          echo "Run ${{ github.run_id }} on ${{ github.sha }}" > RUN.txt
+          git add -A && git commit -qm "Open Jam night run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci/open-jam-shots
