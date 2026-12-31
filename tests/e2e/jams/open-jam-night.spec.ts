@@ -42,6 +42,14 @@ async function device(
   return { ctx, page: await ctx.newPage() }
 }
 
+/** From hands shows one open part's hands at a time: take the first, n times. */
+async function fillFromHands(page: Page, n: number) {
+  for (let i = 0; i < n; i++) {
+    await page.getByTestId('console-from-hands').click()
+    await page.locator('[data-testid^="fill-hand-"]').first().click()
+  }
+}
+
 async function typePin(page: Page, pad: string, pin: string) {
   for (const d of pin) await page.getByTestId(`${pad}-key-${d}`).click()
 }
@@ -74,8 +82,6 @@ test('Open Jam night: host, two phones, the TV and the counter iPad', async ({
   const state = () => rpc<State>(eric, 'jam_state', { p_event: jamId })
   const item = async (title: string) =>
     (await state()).items.find(i => i.title === title)!.id
-  const person = async (who: string) =>
-    (await state()).people.find(p => p.name.startsWith(who))!.participant_id
 
   try {
     await test.step('Host plans the jam from the hub', async () => {
@@ -226,11 +232,9 @@ test('Open Jam night: host, two phones, the TV and the counter iPad', async ({
     await test.step('Host casts Plush from the hands and calls it up', async () => {
       const p = host.page
       const card = p.getByTestId('console-up-next')
-      for (const who of ['Sarah', 'Frank']) {
-        await p.getByTestId('console-from-hands').click()
-        await p.getByTestId(`fill-hand-${await person(who)}`).click()
-      }
+      await fillFromHands(p, 2)
       await expect(card).toContainText('Sarah')
+      await expect(card).toContainText('Frank')
       await shot(p, 'host-up-next-cast')
       await p.getByTestId('console-call-up').click()
       await expect(p.getByTestId('console-on-stage-title')).toHaveText('Plush')
@@ -247,8 +251,8 @@ test('Open Jam night: host, two phones, the TV and the counter iPad', async ({
 
     await test.step('Next up: Zombie with Dana on guitar', async () => {
       const p = host.page
-      await p.getByTestId('console-from-hands').click()
-      await p.getByTestId(`fill-hand-${await person('Dana')}`).click()
+      await fillFromHands(p, 1)
+      await expect(p.getByTestId('console-up-next')).toContainText('Dana')
       await p.getByTestId('console-call-up').click()
       await expect(p.getByTestId('console-on-stage-title')).toHaveText('Zombie')
       await expect(tv.page.getByTestId('jam-tv-stage-title')).toHaveText(
