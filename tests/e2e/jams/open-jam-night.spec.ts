@@ -42,11 +42,25 @@ async function device(
   return { ctx, page: await ctx.newPage() }
 }
 
-/** From hands shows one open part's hands at a time: take the first, n times. */
+/** Up next's "N/4 PARTS" count. */
+const filled = async (page: Page) =>
+  Number(
+    (await page.getByTestId('console-up-next').innerText()).match(
+      /(\d+)\s*\/\s*\d+\s*PARTS/i
+    )?.[1] ?? 0
+  )
+
+/**
+ * From hands opens the first open part that has a hand: take the first hand,
+ * n times, waiting for the console to count each one (it picks the part from
+ * its current state, so a faster second tap reopens the part just filled).
+ */
 async function fillFromHands(page: Page, n: number) {
   for (let i = 0; i < n; i++) {
+    const before = await filled(page)
     await page.getByTestId('console-from-hands').click()
     await page.locator('[data-testid^="fill-hand-"]').first().click()
+    await expect.poll(() => filled(page)).toBe(before + 1)
   }
 }
 
