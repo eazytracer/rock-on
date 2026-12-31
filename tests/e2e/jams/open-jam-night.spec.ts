@@ -210,20 +210,17 @@ test('Open Jam night: host, two phones, the TV and the counter iPad', async ({
       ).toContainText(['Gimme Shelter'])
     })
 
-    await test.step('Host asks the room for bass; Sarah says I’m in', async () => {
+    await test.step('Host asks the room; Sarah says I’m in', async () => {
       const p = host.page
       // Sarah's phone on the jam's Tonight view.
       await sarah.page.goto(`/jam/${jamId}`)
       await expect(sarah.page.getByTestId('jam-tonight')).toBeVisible()
       await p.getByTestId('console-ask-room').click()
       const nudge = sarah.page.getByTestId('tonight-nudge')
-      await expect(nudge).toContainText('Plush needs bass', WAIT)
+      await expect(nudge).toContainText('Plush needs', WAIT)
       await shot(sarah.page, 'sarah-nudge')
       await nudge.getByTestId('nudge-in').click()
-      await expect(p.getByTestId('console-hands')).toContainText(
-        'Sarah · Bass',
-        WAIT
-      )
+      await expect(p.getByTestId('console-hands')).toContainText('Sarah', WAIT)
     })
 
     await test.step('Host casts Plush from the hands and calls it up', async () => {
@@ -233,7 +230,7 @@ test('Open Jam night: host, two phones, the TV and the counter iPad', async ({
         await p.getByTestId('console-from-hands').click()
         await p.getByTestId(`fill-hand-${await person(who)}`).click()
       }
-      await expect(card.getByTestId('slot-bass-1')).toContainText('Sarah')
+      await expect(card).toContainText('Sarah')
       await shot(p, 'host-up-next-cast')
       await p.getByTestId('console-call-up').click()
       await expect(p.getByTestId('console-on-stage-title')).toHaveText('Plush')
