@@ -42,13 +42,13 @@ async function device(
   return { ctx, page: await ctx.newPage() }
 }
 
-/** Up next's "N/4 PARTS" count. */
-const filled = async (page: Page) =>
-  Number(
-    (await page.getByTestId('console-up-next').innerText()).match(
-      /(\d+)\s*\/\s*\d+\s*PARTS/i
-    )?.[1] ?? 0
-  )
+/** Up next's cast parts: slots that no longer say Open. */
+const filled = (page: Page) =>
+  page
+    .getByTestId('console-up-next')
+    .locator('[data-testid^="slot-"]')
+    .filter({ hasNotText: 'Open' })
+    .count()
 
 /**
  * From hands opens the first open part that has a hand: take the first hand,
