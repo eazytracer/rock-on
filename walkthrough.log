@@ -1,0 +1,10 @@
+[WebServer] [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+
+Running 1 test using 1 worker
+
+[WebServer] Browserslist: browsers data (caniuse-lite) is 15 months old. Please run:
+[WebServer]   npx update-browserslist-db@latest
+[WebServer]   Why you should do it regularly: https://github.com/browserslist/update-db#readme
+  ✓  1 [chromium] › tests/e2e/jams/open-jam-night.spec.ts:66:1 › Open Jam night: host, two phones, the TV and the counter iPad (37.8s)
+
+  1 passed (42.3s)
