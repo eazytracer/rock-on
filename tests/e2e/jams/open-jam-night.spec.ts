@@ -60,9 +60,9 @@ test('Open Jam night: host, two phones, the TV and the counter iPad', async ({
   mkdirSync(SHOTS, { recursive: true })
   await resetRateLimits()
   let n = 0
-  const shot = async (page: Page, name: string) => {
+  const shot = async (page: Page, name: string, settle = 300) => {
     n += 1
-    await page.waitForTimeout(300) // let toasts and sheets settle
+    await page.waitForTimeout(settle) // let toasts and sheets settle
     await page.screenshot({
       path: `${SHOTS}/${String(n).padStart(2, '0')}-${name}.png`,
     })
@@ -246,7 +246,8 @@ test('Open Jam night: host, two phones, the TV and the counter iPad', async ({
         WAIT
       )
       await expect(tv.page.getByTestId('jam-tv-page')).not.toContainText('@')
-      await shot(tv.page, 'tv-on-stage')
+      await expect(tv.page.getByTestId('jam-tv-stage-title')).toBeVisible(WAIT)
+      await shot(tv.page, 'tv-on-stage', 0)
     })
 
     await test.step('Next up: Zombie with Dana on guitar', async () => {
@@ -260,7 +261,8 @@ test('Open Jam night: host, two phones, the TV and the counter iPad', async ({
         WAIT
       )
       await shot(dana.page, 'dana-on-stage')
-      await shot(tv.page, 'tv-zombie')
+      await expect(tv.page.getByTestId('jam-tv-stage-title')).toBeVisible(WAIT)
+      await shot(tv.page, 'tv-zombie', 0)
     })
 
     await test.step('Host ends the night; guest names are gone', async () => {
