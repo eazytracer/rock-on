@@ -205,11 +205,16 @@ test('Open Jam night: host, two phones, the TV and the counter iPad', async ({
       await expect(pitch).toBeVisible(WAIT)
       await pitch.getByTestId('pitch-approve').click()
       await pitch.getByTestId('pitch-queue').click()
-      await expect(p.getByTestId('console-main')).toContainText('Gimme Shelter')
+      await expect(
+        p.getByTestId('console-after').locator('[data-item-id] b')
+      ).toContainText(['Gimme Shelter'])
     })
 
     await test.step('Host asks the room for bass; Sarah says I’m in', async () => {
       const p = host.page
+      // Sarah's phone on the jam's Tonight view.
+      await sarah.page.goto(`/jam/${jamId}`)
+      await expect(sarah.page.getByTestId('jam-tonight')).toBeVisible()
       await p.getByTestId('console-ask-room').click()
       const nudge = sarah.page.getByTestId('tonight-nudge')
       await expect(nudge).toContainText('Plush needs bass', WAIT)
