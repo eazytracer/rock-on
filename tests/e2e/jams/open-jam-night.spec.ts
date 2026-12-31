@@ -99,7 +99,11 @@ test('Open Jam night: host, two phones, the TV and the counter iPad', async ({
       await p.getByTestId('jam-add-songs').click()
       for (const title of ['Plush', 'Zombie', 'Creep']) {
         await p.getByTestId('browser-search-input').fill(title)
-        await p.getByTestId('browser-add-title').click()
+        // In the catalog already: add that song. Otherwise add the typed title.
+        const row = p.locator('[data-testid^="browser-song-"]').first()
+        const typed = p.getByTestId('browser-add-title')
+        await expect(row.or(typed)).toBeVisible()
+        await ((await typed.isVisible()) ? typed : row).click()
       }
       await expect(p.getByTestId('browser-added-count')).toHaveText('3 added')
       await p.getByTestId('browser-done').click()
